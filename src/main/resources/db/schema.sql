@@ -84,3 +84,15 @@ CREATE TABLE IF NOT EXISTS tool_call_log (
     create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY idx_session (session_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '工具调用日志';
+
+-- 消息反馈：用户对 AI 回答点赞 / 点踩，同一人对同一条消息只有一条记录
+CREATE TABLE IF NOT EXISTS message_feedback (
+    id          BIGINT PRIMARY KEY AUTO_INCREMENT,
+    message_id  BIGINT      NOT NULL,
+    session_id  BIGINT      NOT NULL,
+    user_id     BIGINT      NOT NULL,
+    rating      VARCHAR(10) NOT NULL COMMENT 'up / down',
+    create_time DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_message_user (message_id, user_id),
+    KEY idx_session (session_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '消息点赞点踩';

@@ -4,13 +4,29 @@
 <%@ include file="common/header.jsp" %>
 
 <div class="chat-layout">
+    <%-- 左侧：历史会话栏 --%>
+    <aside class="history-rail">
+        <div class="rail-head">
+            <b>历史会话</b>
+            <span class="muted" id="railCount"></span>
+        </div>
+        <div class="history-list" id="historyList">
+            <div class="muted" style="padding: 10px;">加载中…</div>
+        </div>
+    </aside>
+
+    <%-- 中间：聊天主面板 --%>
     <section class="chat-panel">
         <div class="chat-head">
-            <div>
-                <strong>智选商城智能客服</strong>
-                <span class="muted">知识库 + 工具调用 + 人工转接</span>
+            <div class="who">
+                <div class="bot-avatar">🤖</div>
+                <div>
+                    <strong>智选商城智能客服</strong>
+                    <span class="muted">知识库 + 工具调用 + 人工转接</span>
+                </div>
             </div>
             <div class="chat-actions">
+                <button id="soundBtn" class="btn ghost" type="button" title="开关提示音">🔔</button>
                 <button id="handoffBtn" class="btn ghost" type="button">转人工</button>
                 <button id="newBtn" class="btn ghost" type="button">新会话</button>
             </div>
@@ -18,15 +34,34 @@
 
         <div id="msgList" class="msg-list"></div>
 
-        <div class="chat-input">
-            <textarea id="input" rows="2" placeholder="输入问题，Enter 发送，Shift + Enter 换行"></textarea>
-            <button id="sendBtn" class="btn primary" type="button">发送</button>
-        </div>
-        <div class="chat-tips">
-            试试问：「退货怎么操作」「我的快递到哪了」「积分能怎么用」「能开发票吗」
+        <div class="chat-input-wrap" style="position: relative;">
+            <div class="quick-chips">
+                <button class="chip" type="button">退货怎么操作</button>
+                <button class="chip" type="button">我的订单到哪了</button>
+                <button class="chip" type="button">新疆一般几天能送到</button>
+                <button class="chip" type="button">积分能怎么用</button>
+                <button class="chip" type="button">能开发票吗</button>
+            </div>
+            <div class="chat-input">
+                <button id="emojiBtn" class="emoji-btn" type="button" title="插入表情">😊</button>
+                <textarea id="input" rows="2" placeholder="输入问题，Enter 发送，Shift + Enter 换行"></textarea>
+                <button id="sendBtn" class="btn primary" type="button">发送</button>
+            </div>
+            <div id="emojiPop" class="emoji-pop" hidden>
+                <button type="button">😀</button><button type="button">😄</button><button type="button">😅</button><button type="button">🤔</button>
+                <button type="button">😊</button><button type="button">😍</button><button type="button">😭</button><button type="button">😤</button>
+                <button type="button">👍</button><button type="button">👎</button><button type="button">🙏</button><button type="button">👏</button>
+                <button type="button">🔥</button><button type="button">⭐</button><button type="button">💰</button><button type="button">📦</button>
+                <button type="button">🚚</button><button type="button">🎫</button><button type="button">✅</button><button type="button">❌</button>
+                <button type="button">❓</button><button type="button">💡</button><button type="button">🎉</button><button type="button">🌹</button>
+            </div>
+            <div class="chat-tips">
+                试试点上面的快捷提问；对 AI 的回答可以点赞 👍 / 点踩 👎，帮助我改进。
+            </div>
         </div>
     </section>
 
+    <%-- 右侧：流程说明 --%>
     <aside class="chat-aside">
         <h3>这条会话背后发生了什么</h3>
         <ol class="steps">

@@ -6,6 +6,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${empty pageTitle ? '智能客服' : pageTitle} · 智选商城</title>
+    <script>
+        /* 在样式渲染前先定主题，避免暗色用户先看到白屏闪一下 */
+        (function () {
+            var t = localStorage.getItem('theme');
+            if (t !== 'dark' && t !== 'light') {
+                t = 'light';
+            }
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/app.css">
 </head>
 <body>
@@ -23,9 +33,25 @@
         </c:if>
     </nav>
     <div class="user">
+        <button id="themeBtn" class="theme-btn" type="button" title="切换亮色 / 暗色主题">🌙</button>
         <span class="avatar-sm">${sessionScope.loginUser.realName}</span>
         <span class="role-tag">${sessionScope.loginUser.roleText}</span>
         <a class="logout" href="${pageContext.request.contextPath}/logout">退出</a>
     </div>
 </header>
 <main class="page">
+<script>
+    /* 主题切换：写进 localStorage，全站所有页面共用 */
+    (function () {
+        var btn = document.getElementById('themeBtn');
+        if (!btn) return;
+        var current = document.documentElement.getAttribute('data-theme') || 'light';
+        btn.textContent = current === 'dark' ? '☀️' : '🌙';
+        btn.addEventListener('click', function () {
+            var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('theme', next);
+            btn.textContent = next === 'dark' ? '☀️' : '🌙';
+        });
+    })();
+</script>

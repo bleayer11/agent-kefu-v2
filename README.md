@@ -256,3 +256,25 @@ agent-kefu/
 ```
 
 ---
+
+## 五、界面与功能增强（v2）
+
+在前端与交互层做了一轮升级，后端 Agent 链路（记忆 → 工具 → 检索 → 生成）不变：
+
+| 类别 | 内容 | 实现位置 |
+| --- | --- | --- |
+| 界面 | 全站现代化视觉：渐变主题色、毛玻璃顶栏、头像气泡、卡片阴影、打字三点动画 | `app.css`（全量重写） |
+| 界面 | **亮色 / 暗色主题**一键切换，`localStorage` 持久化，渲染前定主题防白屏闪烁 | 顶栏 🌙 按钮、`header.jsp` |
+| 界面 | 登录页渐变背景 + 浮动光斑动画 | `app.css` |
+| 功能 | 聊天页左侧**历史会话栏**，点击切换会话，带状态徽标（AI 中 / 等待客服 / 人工中 / 已结束） | `chat.js` + `GET /api/chat/sessions` |
+| 功能 | **快捷提问**按钮，一键发送常见问题 | `chat.jsp` + `chat.js` |
+| 功能 | **表情快捷插入**（24 个常用表情，光标处插入） | `chat.js` |
+| 功能 | AI 回答**点赞 👍 / 点踩 👎**，落库持久化、刷新后回显 | `POST /api/chat/feedback`、`message_feedback` 表 |
+| 功能 | **提示音**：AI 回答完成 / 人工客服回复时响一声（Web Audio 合成，无音频文件），顶栏 🔔 可开关 | `chat.js` |
+| 功能 | 消息带**时间戳**（智能客服 · 12-23 18:45） | `chat.js` |
+| 接口 | 新增 `GET /api/chat/sessions`、`POST /api/chat/feedback`；`/chat?sessionId=` 可打开指定历史会话（带越权校验）；history 接口附带当前用户的已评状态 | `ChatApiServlet`、`ChatPageServlet` |
+
+> 新增的 `message_feedback` 表在 `schema.sql` 里，`CREATE TABLE IF NOT EXISTS`，老库重启自动补建，无需手工迁移。
+
+
+---

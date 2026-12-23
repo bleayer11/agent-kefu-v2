@@ -20,9 +20,11 @@ import java.util.Map;
 
 /**
  * 聊天接口（JSON）。
- * POST /api/chat/send   发一条消息，返回 messageId，前端再拿它去开 SSE 流
- * POST /api/chat/reset  结束当前会话、开新会话
- * GET  /api/chat/history 拉历史消息
+ * POST /api/chat/send      发一条消息，返回 messageId，前端再拿它去开 SSE 流
+ * POST /api/chat/reset     结束当前会话、开新会话
+ * POST /api/chat/feedback  对某条 AI 回答点赞 / 点踩
+ * GET  /api/chat/history   拉历史消息
+ * GET  /api/chat/sessions  当前用户最近的会话列表（聊天页左侧栏用）
  */
 @WebServlet("/api/chat/*")
 public class ChatApiServlet extends HttpServlet {
@@ -39,9 +41,41 @@ public class ChatApiServlet extends HttpServlet {
             Map<String, Object> data = new LinkedHashMap<String, Object>();
             data.put("sessionId", s.getId());
             Json.writeOk(resp, data);
+        } else if ("/feedback".equals(path)) {
+            handleFeedback(req, resp, user);
         } else {
             Json.writeErr(resp, 404, "未知接口");
         }
+    }
+
+    /** 点赞 / 点踩：校验消息存在且属于自己的会话，防止越权写别人会话的数据。 */
+    private void handleFeedback(HttpServletRequest req, HttpServletResponse resp, User user) throws IOException {
+        Map<String, Object> body = Json.readBody(req);
+        long messageId = Web.toLong(str(body.get("messageId")), 0);
+        String rating = str(body.get("rating"));
+        if (messageId <= 0) {
+            Json.writeErr(resp, 400, "缺少 messageId");
+            return;
+        }
+        if (!"up".equals(rating) && !"down".equals(rating)) {
+            Json.writeErr(resp, 400, "rating 只能是 up 或 down");
+            return;
+        }
+        ChatMessage msg = ChatDao.I.findMessage(messageId);
+        if (msg == null) {
+            Json.writeErr(resp, 404, "消息不存在");
+            return;
+        }
+        ChatSession session = ChatDao.I.findSession(msg.getSessionId());
+        if (session == null || !session.getUserId().equals(user.getId())) {
+            Json.writeErr(resp, 403, "只能评价自己会话里的消息");
+            return;
+        }
+        ChatDao.I.saveFeedback(messageId, session.getId(), user.getId(), rating);
+        Map<String, Object> data = new LinkedHashMap<String, Object>();
+        data.put("messageId", messageId);
+        data.put("rating", rating);
+        Json.writeOk(resp, data);
     }
 
     private void handleSend(HttpServletRequest req, HttpServletResponse resp, User user) throws IOException {
@@ -81,11 +115,31 @@ public class ChatApiServlet extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         User user = Web.currentUser(req);
         String path = path(req);
-        if (!"/history".equals(path)) {
+        if ("/history".equals(path)) {
+            handleHistory(req, resp, user);
+        } else if ("/sessions".equals(path)) {
+            handleSessions(resp, user);
+        } else {
             Json.writeErr(resp, 404, "未知接口");
-            return;
         }
+    }
 
+    private void handleSessions(HttpServletResponse resp, User user) throws IOException {
+        List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
+        for (ChatSession s : ChatDao.I.listByUser(user.getId())) {
+            Map<String, Object> item = new LinkedHashMap<String, Object>();
+            item.put("id", s.getId());
+            item.put("title", s.getTitle());
+            item.put("status", s.getStatus());
+            item.put("updateTime", s.getUpdateTime());
+            list.add(item);
+        }
+        Map<String, Object> data = new LinkedHashMap<String, Object>();
+        data.put("sessions", list);
+        Json.writeOk(resp, data);
+    }
+
+    private void handleHistory(HttpServletRequest req, HttpServletResponse resp, User user) throws IOException {
         long sid = Web.paramLong(req, "sessionId", 0);
         ChatSession session = sid > 0 ? ChatDao.I.findSession(sid) : ChatService.ensureSession(user.getId());
         if (session == null) {
@@ -98,6 +152,11 @@ public class ChatApiServlet extends HttpServlet {
             return;
         }
 
+        // 当前用户对该会话消息的已有评价，前端刷新后据此回显点赞点踩状态
+        Map<Long, String> feedback = mine
+                ? ChatDao.I.feedbackByUser(session.getId(), user.getId())
+                : new LinkedHashMap<Long, String>();
+
         List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
         for (ChatMessage m : ChatService.history(session.getId())) {
             Map<String, Object> item = new LinkedHashMap<String, Object>();
@@ -106,6 +165,10 @@ public class ChatApiServlet extends HttpServlet {
             item.put("content", m.getContent());
             item.put("source", m.getSource());
             item.put("createTime", m.getCreateTime());
+            String fb = feedback.get(m.getId());
+            if (fb != null) {
+                item.put("rating", fb);
+            }
             list.add(item);
         }
 

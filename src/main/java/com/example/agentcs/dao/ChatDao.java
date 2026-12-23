@@ -203,6 +203,41 @@ public class ChatDao {
         return m;
     }
 
+    // ---------------- 消息反馈（点赞 / 点踩） ----------------
+
+    /** 记录一次反馈；同一人对同一条消息重复点，就覆盖成最新的评价。 */
+    public void saveFeedback(long messageId, long sessionId, long userId, String rating) {
+        String sql = "insert into message_feedback(message_id, session_id, user_id, rating) values(?,?,?,?) "
+                + "on duplicate key update rating = values(rating), create_time = now()";
+        try (Connection c = Db.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setLong(1, messageId);
+            ps.setLong(2, sessionId);
+            ps.setLong(3, userId);
+            ps.setString(4, rating);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("保存消息反馈失败", e);
+        }
+    }
+
+    /** 某条会话里当前用户已经给过的反馈，key 是 messageId，前端用来回显状态。 */
+    public Map<Long, String> feedbackByUser(long sessionId, long userId) {
+        String sql = "select message_id, rating from message_feedback where session_id = ? and user_id = ?";
+        Map<Long, String> map = new LinkedHashMap<Long, String>();
+        try (Connection c = Db.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setLong(1, sessionId);
+            ps.setLong(2, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    map.put(rs.getLong("message_id"), rs.getString("rating"));
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("查询消息反馈失败", e);
+        }
+        return map;
+    }
+
     // ---------------- 统计 ----------------
 
     public Map<String, Object> stats() {

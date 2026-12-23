@@ -92,13 +92,14 @@ public class ChatStreamServlet extends HttpServlet {
             AgentService.Outcome outcome = AgentService.answer(sessionId, userText, sink);
 
             // 完整内容落库：即使用户中途断开，历史记录里也是完整的
-            ChatDao.I.insertMessage(sessionId, "assistant", outcome.getText(), outcome.getSource());
+            long replyId = ChatDao.I.insertMessage(sessionId, "assistant", outcome.getText(), outcome.getSource());
             ChatDao.I.touch(sessionId);
 
             if (outcome.isNeedHandoff()) {
                 w.print("event: handoff\ndata: " + outcome.getReason() + "\n\n");
             }
-            w.print("event: done\ndata: end\n\n");
+            // done 事件带上 AI 回复的消息 id，前端用它做点赞 / 点踩
+            w.print("event: done\ndata: " + replyId + "\n\n");
             w.flush();
         } catch (Exception e) {
             aborted = true;
