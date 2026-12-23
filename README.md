@@ -2,7 +2,7 @@
 
 JavaEE 期末大作业（选题 15A：Agent 智能客服 Web 系统）。
 
-> 仓库地址：<https://github.com/bleayer11/agent-kefu>
+> 仓库地址：<https://github.com/bleayer11/agent-kefu-v2>
 >
 > 部署照第三节一步步做即可，约 10 分钟；只看效果的话，第六节有演示脚本。
 >
@@ -61,7 +61,7 @@ JavaEE 期末大作业（选题 15A：Agent 智能客服 Web 系统）。
 ### 3.2 第一步：拿到代码
 
 ```bash
-git clone https://github.com/bleayer11/agent-kefu.git
+git clone https://github.com/bleayer11/agent-kefu-v2.git
 cd agent-kefu
 ```
 
